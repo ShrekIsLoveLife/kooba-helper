@@ -6,6 +6,8 @@ A userscript for [abook.link](https://abook.link). Once you've thanked a release
 - **Copy title** copies the thread title.
 - **NZBDonkey text** shows the title, search string and password together. Right click it and choose Get NZB file.
 
+![The kooba-helper row under a thanked release](docs/img/unlocked.png)
+
 The forum moved to new software in December 2026, and the older versions of this script stopped working. This one works with the new forum.
 
 ## Install
