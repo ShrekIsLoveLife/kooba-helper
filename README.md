@@ -1,54 +1,30 @@
-
 # kooba-helper
-For a better kooba<=>abook experience.
 
+A userscript for [abook.link](https://abook.link). Once you've thanked a release, it adds a row under the search string:
 
-## Description:
-* This adds "Copy Title" to Abook forum code boxes and post titles
-* This adds search links to Abook forums code boxes that use [code] search strings.
-* Search engines added are NZBIndex, BinSearch, NZBKing
-* This adds NZBDonkey support
+- **Find:** NZBIndex, Binsearch and NZBKing searches for that string. **NZBLNK** hands the title, search string and password to NZBDonkey or nzb-monkey-go in one click.
+- **Copy title** copies the thread title.
+- **NZBDonkey text** shows the title, search string and password together. Right click it and choose Get NZB file.
 
+The forum moved to new software in December 2026, and the older versions of this script stopped working. This one works with the new forum.
 
-## Notice:
-* This tool is not affiliated with the forum, other than the fact that it was written to be used on it. 
-* It is an independent tool.
-* If you run into any trouble, please contact me and do not contact the forum staff about it.
+## Install
 
+1. Install Tampermonkey or Violentmonkey from your browser's add-on store.
+2. Open https://raw.githubusercontent.com/Nomadcxx/kooba-helper/master/kooba-helper.user.js and press **Install**.
 
+Tampermonkey checks this repo for updates by itself. Installing this replaces goobergoblin's Greasy Fork version. If you still have Shrek's older copy, delete it from the Tampermonkey dashboard so you don't get two rows.
 
-## Maintained/Created By:
-* [Shrek]  BTC: 1ANyHwihu9dL2CZ9LUZ48FdYTzyz8CCCFf
-* rhymesagainsthumanity
-* pushr (original creator of the chrome extension)
+## Bookmarklet
 
+If you'd rather not run a script manager, drag the link on [the bookmarklet page](https://nomadcxx.github.io/kooba-helper/bookmarklet.html) to your bookmarks bar and click it on abook.link. It runs the same code, but you have to click it again each time you reload the page.
 
-## Installation:
-1. Install TamperMonkey from your Browser's Add-on/Extension site
-1. Visit https://shrekislovelife.github.io/kooba-helper/kooba-helper.user.js
-1. Hit the Install button
-1. Maybe give TamperMonkey permission for Incognito/Private browsing mode if you use that
-1. To update, just visit the user.js page mentioned above and click the update button. (It also now uses the TamperMonkey built-in update.)
+## Not part of the forum
 
+The forum never links to indexers. This script adds those links in your own browser, and you choose to install it. Problems or ideas go in the [kooba-helper thread](https://abook.link/d/43249).
 
+## Credits
 
-## Bookmarklet:
-* This is not a recommended way to use this tool.
-* If for some reason you don't want to install TamperMonkey, but still want some of the benefits of Kooba-Helper, it's available as a bookmarklet.
-   * A bookmarklet is a link you can put in your bookmarks or bookmark bar that runs some code on a website when clicked.
-   * Unfortunately, the bookmarklet will not run automatically, so you have to click it on every page view if you want to make use of it.
-* You can get the bookmarklet at https://shrekislovelife.github.io/kooba-helper/bookmarklet.html by following the instructions on that page.
-* The kooba-helper.user.js is the same source code as used in the bookmarklet.
-  * You can regenerate the bookmarklet by pasting the code from the user.js in  https://shrekislovelife.github.io/audible-meta-bookmarklet/make_bookmarklet.html
-
-
-
-
-
-## Native Extensions:
-As of v2019.12.10.5
-* I've dropped support for the Browser Exclusive Extensions/Add-ons
-* Please Install TamperMonkey Extension/Add-on and then install Kooba-Helper by visiting https://shrekislovelife.github.io/kooba-helper/kooba-helper.user.js
-* This is a cross-browser solution that works great for a tool like this.
-* The last repository to have the code for Chrome and Firefox Extensions is: https://github.com/ShrekIsLoveLife/kooba-helper/tree/48ac583fa44b8d79fa4dc69be9f784151428a864
-* Since the Bookmarklet shares the same code and structure as the TamperMonkey Script, I will keep it updated for now.
+- Shrek, rhymesagainsthumanity and pushr wrote the original. pushr made the first Chrome extension. Shrek's BTC: 1ANyHwihu9dL2CZ9LUZ48FdYTzyz8CCCFf
+- goobergoblin reworked the password detection in 2025 and kept it on Greasy Fork.
+- I (nomadx) ported it to the new forum.

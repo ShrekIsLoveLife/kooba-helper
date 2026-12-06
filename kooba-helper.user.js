@@ -1,334 +1,149 @@
 // ==UserScript==
-// @name kooba-helper
-// @namespace    kooba-helper@shrek
-// @description For a better kooba<=>abook experience. This adds search links to Abook forums code boxes.
-// @author Shrek, rhymesagainsthumanity, pushr (original creator)
-// @version 2022.06.23.1
-// @updateURL https://shrekislovelife.github.io/kooba-helper/kooba-helper.meta.js
-// @downloadURL https://shrekislovelife.github.io/kooba-helper/kooba-helper.user.js
-// @supportURL https://abook.link/book/index.php?topic=54768
-// @include *://abook.link/*
-// @match *://abook.link/*
-// @run-at document-end
-// @grant none
+// @name         kooba-helper
+// @namespace    kooba-helper@goobergoblin
+// @description  For a better kooba<=>abook experience. Adds search links, Copy title, NZBLNK and NZBDonkey text to the search string in release posts you have thanked.
+// @author       Shrek, rhymesagainsthumanity, goobergoblin, nomadx, pushr (original creator)
+// @version      2026.12.06.1
+// @license      MIT
+// @updateURL    https://raw.githubusercontent.com/Nomadcxx/kooba-helper/master/kooba-helper.meta.js
+// @downloadURL  https://raw.githubusercontent.com/Nomadcxx/kooba-helper/master/kooba-helper.user.js
+// @supportURL   https://abook.link/d/43249
+// @match        https://abook.link/*
+// @run-at       document-end
+// @grant        none
 // ==/UserScript==
 
+(function () {
+    'use strict';
 
-function sanatize_common(code) {
-    code = code.replace(/(?:abook|kooba)\.*(?:to|link|ws)*\s*(?:-|\||~)*\s*/gi, '');
-    code = code.replace(/['"]+/g, '');
-    code = code.replace(/\\&+/g, ' ');
-    return code.trim();
-}
+    // NZBKing gets the search string in quotes, as before.
+    const INDEXERS = [
+        ['NZBIndex', (q) => 'https://nzbindex.com/search?q=' + encodeURIComponent(q)],
+        ['Binsearch', (q) => 'https://www.binsearch.info/search?q=' + encodeURIComponent(q)],
+        ['NZBKing', (q) => 'https://nzbking.com/search/?q=' + encodeURIComponent('"' + q + '"')],
+    ];
 
-const indexers = [
-    {
-        name: 'NZBIndex',
-        url: 'https://DoNotRefer.Me/#https://nzbindex.com/search?max=25&minage=&maxage=&hidespam=1&hidepassword=0&sort=agedesc&minsize=&maxsize=&complete=0&hidecross=0&hasNFO=0&poster=&q={query}',
-        codeFn: function(code) {
-            return sanatize_common(code);
-        }
-    },
-    {
-        name: 'BinSearch',
-        url: 'https://DoNotRefer.Me/#https://www.binsearch.info/?max=1000&&adv_age=&adv_sort=date&server=2&&q={query}',
-        codeFn: function(code) {
-            return sanatize_common(code);
-        }
-    },
-    {
-        name: 'BinSearch-Abook',
-        url: 'https://DoNotRefer.Me/#https://www.binsearch.info/?max=100&adv_g=alt.binaries.mp3.abooks&adv_age=&adv_sort=date&q={query}',
-        codeFn: function(code) {
-            return sanatize_common(code);
-        }
-    },
-    {
-        name: 'NZBKing',
-        url: 'https://DoNotRefer.Me/#http://nzbking.com/search/?q=%22{query}%22',
-        codeFn: function(code) {
-            return sanatize_common(code);
-        }
-    }
-];
-
-function buildLinks(code){
-    console.log("Build: ", code);
-    let list = '';
-    indexers.forEach(function (index) {
-        console.log("IC: ", index.codeFn(code));
-        const link = index.url.replace(/{query}/g, encodeURIComponent(index.codeFn(code)));
-
-        list += `
-      <li>
-        <a rel="noreferrer" rel="noopener" target="_blank" href="${link}">
-          ${index.name}
-        </a>
-      </li>
-    `;
-    });
-
-    return list;
-}
-
-function checkHeader(header){
-    // Check if any of the previous 5 siblings contain sting of "password"
-    let heading = header.previousSibling;
-    let i = 0;
-    while (heading && i < 5) {
-        i++;
-        if (heading.textContent.toLowerCase().includes('password')) return true;
-        heading = heading.previousSibling;
+    // Older posts put the site name in front of the subject: "abook.link - x7Gq...", "abook.ws ~ HLGLZ-2DD2S (2000)".
+    function cleanSearch(code) {
+        return code
+            .replace(/(?:abook|kooba)\.*(?:to|link|ws)*\s*(?:-|\||~)*\s*/gi, '')
+            .replace(/['"]+/g, '')
+            .replace(/\\&+/g, ' ')
+            .trim();
     }
 
-    return false;
-}
+    // The text just before a code block names it: "Search:", "Code:" or "Password:".
+    function labelOf(pre) {
+        for (let node = pre.previousSibling, steps = 0; node && steps < 3; node = node.previousSibling, steps++) {
+            const text = node.textContent.trim();
+            if (text) return text.toLowerCase();
+        }
+        return '';
+    }
 
-function checkCode(code){
-    // Check if code itself contains string of "password"
-    return code.toLowerCase().includes('password');
-}
-
-function process_kooba_search() {
-    console.log('Process Kooba');
-    const headers = document.querySelectorAll('.codeheader');
-    if (headers){
-        headers.forEach(function (header) {
-            // Skip if already processed
-            if ( header.classList.contains('kooba_crunched') ) return;
-
-            let code = '';
-            if (header.nextSibling.nodeName.toUpperCase() == 'BR') {
-                console.log('PostBot Style');
-                code = header.nextSibling.nextSibling.textContent;
-            } else {
-                console.log('New Style');
-                code = header.nextSibling.textContent;
+    function readGate(body) {
+        let searchPre = null;
+        let password = '';
+        for (const code of body.querySelectorAll('pre > code')) {
+            const text = code.textContent.trim();
+            if (labelOf(code.parentElement).includes('password') || text.toLowerCase().includes('password')) {
+                password = password || text;
+            } else if (!searchPre && text && !text.includes('\n')) {
+                searchPre = code.parentElement;
             }
-            console.log('Code: ', code);
-
-            // Skip if code is a password
-            if (checkHeader(header) || checkCode(code)) {
-                console.log('Skipped password: ' + code);
-                header.classList.add('kooba_crunched');
-                return;
-            }
-
-            console.log(header);
-
-
-            let codes = header.parentElement.querySelectorAll('.bbc_code');
-            let password = '';
-            if (codes.length >= 2) {
-                // password likely
-                for (let i = 1; i < codes.length; i++) { // not first
-                    let ele = codes[i];
-                    console.log(ele);
-                    let tmp_code = ele.textContent;
-
-
-                    if (checkHeader(ele) || checkCode(tmp_code)) {
-                        password = tmp_code;
-                        console.log('Password: ', password);
-                    }
-
+        }
+        if (!password) {
+            // PostBot-era posts write "Password: Spatterlight" as plain text.
+            for (const p of body.querySelectorAll('p')) {
+                const match = p.textContent.trim().match(/^password\s*:\s*(\S.*)$/i);
+                if (match) {
+                    password = match[1].trim();
+                    break;
                 }
             }
+        }
+        return searchPre && { searchPre, search: cleanSearch(searchPre.textContent), password };
+    }
 
-            var page_author = document.querySelector('#author');
-            var page_title = page_author.nextSibling.textContent.match(/Topic:(.*?)(?:\(Read)/i)[1].replace(/\[spot\]/gi,'').trim();
+    function discussionTitle() {
+        const discussion = window.flarum?.core?.app?.current?.get?.('discussion');
+        const title = discussion && typeof discussion.title === 'function' ? discussion.title() : document.title.replace(/\s+-\s+abook\.link$/i, '');
+        return title.replace(/\[spot\]/gi, '').trim();
+    }
 
-            var iObjCopyTitle = document.createElement('a');
-            iObjCopyTitle.id = 'kooba-title-copy2';
-            iObjCopyTitle.classList.add('kooba-title-copy2');
-            iObjCopyTitle.dataset.cipboard = page_title;
-            iObjCopyTitle.title = 'Copy "' + page_title + '" to clipboard';
-            iObjCopyTitle.innerHTML = ` [Copy Title]`;
-            iObjCopyTitle.addEventListener('click', function(e) {
-                kooba_copy_clipboard_data(e.target);
+    function el(tag, attrs, ...children) {
+        const node = document.createElement(tag);
+        Object.assign(node, attrs);
+        node.append(...children);
+        return node;
+    }
+
+    function copyButton(label, text) {
+        const button = el('button', { type: 'button', className: 'abook-btn ghost sm', textContent: label, title: 'Copy "' + text + '"' });
+        button.addEventListener('click', () => {
+            navigator.clipboard.writeText(text).then(() => {
+                button.textContent = 'Copied';
+                setTimeout(() => { button.textContent = label; }, 1500);
             });
-
-            const content = `
-        <div class="kooba-search-links">
-          <span>Search:</span>
-          <ul>${buildLinks(code)}</ul>
-        </div>
-      `;
-            header.classList.add('kooba_crunched'); // add tracking class
-            header.insertAdjacentHTML('beforeend', content);
-            header.insertAdjacentElement("beforeend", iObjCopyTitle);
-
-            const content_nzbdonkey = `
-        <div class="kooba-nzbdonkey">
-			<div class="kooba-nzbdonkey-title">NZBDonkey Highlight Text <a class="kooba-nzbdonkey-help" target="_blank" href="https://tensai75.github.io/NZBDonkey/" title="This extension allows you to right click the text below and click 'Get NZB File' to automatically find and process the NZB.\n\nAnother extension is required.">?</a></div>
-			<div class="kooba-nzbdonkey-text"  onclick="window.getSelection().selectAllChildren(this);" oncontextmenu="window.getSelection().selectAllChildren(this);">
-				<div>${page_title}</div>
-				<div>Header: ${sanatize_common(code)}</div>
-				<div>Password: ${password}</div>
-			</div>
-        </div>
-      `;
-
-            header.parentElement.insertAdjacentHTML('beforeend', content_nzbdonkey);
-
-
         });
+        return button;
     }
-}
 
-function inject_kooba_style() {
-    document.querySelector('head').innerHTML += `
-<style>
-
-.kooba-search-links,
-.kooba-search-links span,
-.kooba-search-links ul,
-.kooba-search-links li {
-  display: inline-block;
-}
-
-.kooba-search-links span {
-  margin-left: .5em;
-}
-
-.kooba-search-links ul {
-  list-style: none;
-  margin: 0;
-  padding-left: 0;
-}
-
-.kooba-search-links li {
-  margin: 0;
-  padding: 0;
-}
-
-.kooba-search-links li:not(:last-child):after {
-  color: #ccc;
-  content:'|';
-}
-
-.kooba-search-links a {
-  margin: 0;
-  padding: 0 .5em;
-}
-
-.kooba-title-copy {
-    color: #57aad2;
-}
-.kooba-title-copy:hover {
-    text-decoration: underline;
-}
-
-.kooba-title-copy2 {
-    margin-left: 30px;
-    color: #9383e0;
-    font-weight: normal;
-}
-.kooba-title-copy2:hover {
-    text-decoration: underline;
-}
-
-.kooba-nzbdonkey {
-    margin-top: 20px;
-    border: 1px dotted yellow;
-    padding: 10px;
-}
-.kooba-nzbdonkey-title {
-    font-weight: bold;
-    color: red;
-}
-a.kooba-nzbdonkey-help {
-    text-decoration: none;
-    color: #2196f3;
-    border-bottom: 1px dotted #2196f3;
-}
-.kooba-nzbdonkey-text {
-    font-size: 10px;
-    font-weight: normal;
-    font-family: monospace;
-    color: #bb96e0;
-    padding-left: 30px;
-}
-</style>
-
-`;
-}
-
-
-window['kooba_copy_clipboard_str'] = str => {
-    const el = document.createElement('textarea');
-    el.value = str;
-    el.setAttribute('readonly', '');
-    el.style.position = 'absolute';
-    el.style.left = '-9999px';
-    document.body.appendChild(el);
-    el.select();
-    document.execCommand('copy');
-    document.body.removeChild(el);
-};
-
-
-window['kooba_copy_clipboard_data'] = function kooba_copy_clipboard_data(obj) {
-    kooba_copy_clipboard_str(obj.dataset.cipboard);
-
-    var iDiv3 = document.createElement('div');
-    iDiv3.className = 'copied_to_clipboard';
-    iDiv3.style.border = '1px solid red';
-    iDiv3.style.backgroundColor = 'red';
-    iDiv3.style.color = 'yellow';
-    iDiv3.style.textAlign = 'center';
-    iDiv3.style.display = 'inline-block';
-    iDiv3.style.position = 'absolute';
-    iDiv3.style.marginLeft = '10px';
-    // iDiv3.style.width = obj.offsetWidth + 'px';
-    iDiv3.innerHTML = 'text copied to clipboard';
-    kooba_insert_after(iDiv3, obj);
-    setTimeout(function() {
-        var elements = document.getElementsByClassName('copied_to_clipboard');
-        while(elements.length > 0){ elements[0].parentNode.removeChild(elements[0]); }
-    }, 2000);
-}
-
-window['kooba_insert_after'] = function kooba_insert_after(newNode, existingNode) {
-    existingNode.parentNode.insertBefore(newNode, existingNode.nextSibling);
-}
-
-window['inject_kooba_title_copy'] = function inject_kooba_title_copy() {
-    if ( document.querySelector('#kooba-title-copy') === null ) {
-        // var page_title = document.querySelector('title').text.match(/Book Club - (.*)/i)[1].trim();
-        var page_author = document.querySelector('#author');
-        var page_title = page_author.nextSibling.textContent.match(/Topic:(.*?)(?:\(Read)/i)[1].replace(/\[spot\]/gi,'').trim();
-
-        var iObjCopyTitle = document.createElement('a');
-        iObjCopyTitle.classList.add('kooba-title-copy');
-        iObjCopyTitle.id = 'kooba-title-copy';
-        iObjCopyTitle.dataset.cipboard = page_title;
-        iObjCopyTitle.title = 'Copy "' + page_title + '" to clipboard';
-        iObjCopyTitle.innerHTML = ` [Copy]`;
-        iObjCopyTitle.addEventListener('click', function(e) {
-            kooba_copy_clipboard_data(e.target);
-        });
-        kooba_insert_after(iObjCopyTitle, page_author.nextSibling);
+    // NZBLNK handlers decode with decodeURIComponent, so spaces must be %20, not +.
+    function nzblnk(title, search, password) {
+        const params = { t: title, h: search };
+        if (password) params.p = password;
+        return 'nzblnk:?' + Object.entries(params).map(([key, value]) => key + '=' + encodeURIComponent(value)).join('&');
     }
-}
 
-if ((
-    document.querySelector('a[href="https://abook.link/book/index.php#c3"]')
-    || document.querySelector('a[href="https://abook.link/book/index.php?board=18.0"]')
-)) {
-    inject_kooba_title_copy();
-    inject_kooba_style();
-    process_kooba_search();
-    console.log('Injecting Detour of Thank Function');
-    // detour the original thank you click action
-    window['orig_saythanks_handleThankClick'] = saythanks.prototype.handleThankClick;
-    saythanks.prototype.handleThankClick = function (oInput) {
-        console.log('Thank Detected'); // output to console that we intercepted the thank
-        window['orig_saythanks_handleThankClick'](oInput); // call original thank action
-        setTimeout(process_kooba_search, 200); // look for search boxes
-        setTimeout(process_kooba_search, 1000); // it should catch after 200 ms but
-        setTimeout(process_kooba_search, 2000); // here are a few more intervals to
-        setTimeout(process_kooba_search, 5000); // keep trying, because it can't hurt,
-        setTimeout(process_kooba_search, 10000); //  since we track injection now
+    function addHelper(body) {
+        body.dataset.kooba = '1';
+        const gate = readGate(body);
+        if (!gate) return;
+        const title = discussionTitle();
+        const links = INDEXERS.map(([name, url]) => el('a', { href: url(gate.search), target: '_blank', rel: 'noreferrer noopener', textContent: name }));
+        links.push(el('a', { href: nzblnk(title, gate.search, gate.password), textContent: 'NZBLNK',
+            title: 'Opens NZBDonkey or nzb-monkey-go if you have one installed' }));
+
+        const donkeyText = el('div', { className: 'kooba-donkey-text', title: 'Click to select, then right click and choose Get NZB file' },
+            el('div', { textContent: title }),
+            el('div', { textContent: 'Header: ' + gate.search }),
+            el('div', { textContent: 'Password: ' + gate.password }));
+        donkeyText.addEventListener('click', () => window.getSelection().selectAllChildren(donkeyText));
+        donkeyText.addEventListener('contextmenu', () => window.getSelection().selectAllChildren(donkeyText));
+
+        const helper = el('div', { className: 'kooba-helper' },
+            el('div', { className: 'kooba-row' }, el('span', { className: 'kooba-label', textContent: 'Find:' }), ...links, copyButton('Copy title', title)),
+            el('div', { className: 'kooba-donkey' },
+                el('div', { className: 'kooba-label' }, 'NZBDonkey text ',
+                    el('a', { href: 'https://tensai75.github.io/NZBDonkey/', target: '_blank', rel: 'noreferrer noopener', textContent: '?',
+                        title: 'With the NZBDonkey extension, right click this text and choose Get NZB file' })),
+                donkeyText));
+        // Keep the forum's own Copy string button under its code block.
+        const copyString = gate.searchPre.nextElementSibling;
+        (copyString && copyString.classList.contains('abook-copy-btn') ? copyString : gate.searchPre).after(helper);
     }
-}
+
+    function scan() {
+        document.querySelectorAll('.abook-gate-open .abook-gate-body:not([data-kooba])').forEach(addHelper);
+    }
+
+    document.head.append(el('style', { textContent: `
+        .kooba-helper { margin: var(--space-2, 8px) 0 var(--space-4, 16px); font-size: var(--text-sm, 0.875rem); }
+        .kooba-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+        .kooba-label { color: var(--color-ink-2, inherit); font-weight: 600; }
+        .kooba-donkey { margin-top: var(--space-3, 12px); padding: var(--space-2, 8px) var(--space-3, 12px);
+            border: 1px dashed var(--color-rule, currentColor); border-radius: var(--radius-sm, 4px); }
+        .kooba-donkey-text { font-family: var(--font-mono, monospace); font-size: 0.75rem; color: var(--color-ink-2, inherit);
+            cursor: pointer; overflow-wrap: anywhere; }
+    ` }));
+
+    // The forum swaps pages without reloading and unlocks a post in place after Say thanks.
+    let queued = false;
+    new MutationObserver(() => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => { queued = false; scan(); });
+    }).observe(document.body, { childList: true, subtree: true });
+    scan();
+})();

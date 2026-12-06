@@ -1,14 +1,14 @@
 // ==UserScript==
-// @name kooba-helper
-// @namespace    kooba-helper@shrek
-// @description For a better kooba<=>abook experience. This adds search links to Abook forums code boxes.
-// @author Shrek, rhymesagainsthumanity, pushr (original creator)
-// @version 2022.06.23.1
-// @updateURL https://shrekislovelife.github.io/kooba-helper/kooba-helper.meta.js
-// @downloadURL https://shrekislovelife.github.io/kooba-helper/kooba-helper.user.js
-// @supportURL https://abook.link/book/index.php?topic=54768
-// @include *://abook.link/*
-// @match *://abook.link/*
-// @run-at document-end
-// @grant none
+// @name         kooba-helper
+// @namespace    kooba-helper@goobergoblin
+// @description  For a better kooba<=>abook experience. Adds search links, Copy title, NZBLNK and NZBDonkey text to the search string in release posts you have thanked.
+// @author       Shrek, rhymesagainsthumanity, goobergoblin, nomadx, pushr (original creator)
+// @version      2026.12.06.1
+// @license      MIT
+// @updateURL    https://raw.githubusercontent.com/Nomadcxx/kooba-helper/master/kooba-helper.meta.js
+// @downloadURL  https://raw.githubusercontent.com/Nomadcxx/kooba-helper/master/kooba-helper.user.js
+// @supportURL   https://abook.link/d/43249
+// @match        https://abook.link/*
+// @run-at       document-end
+// @grant        none
 // ==/UserScript==
