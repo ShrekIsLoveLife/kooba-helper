@@ -3,7 +3,7 @@
 // @namespace    kooba-helper@goobergoblin
 // @description  For a better kooba<=>abook experience. Adds search links, Copy title, NZBLNK and NZBDonkey text to the search string in release posts you have thanked.
 // @author       Shrek, rhymesagainsthumanity, goobergoblin, nomadx, pushr (original creator)
-// @version      2026.12.06.1
+// @version      2026.12.06.2
 // @license      MIT
 // @updateURL    https://raw.githubusercontent.com/Nomadcxx/kooba-helper/master/kooba-helper.meta.js
 // @downloadURL  https://raw.githubusercontent.com/Nomadcxx/kooba-helper/master/kooba-helper.user.js
@@ -16,11 +16,9 @@
 (function () {
     'use strict';
 
-    // NZBKing gets the search string in quotes, as before.
     const INDEXERS = [
         ['NZBIndex', (q) => 'https://nzbindex.com/search?q=' + encodeURIComponent(q)],
         ['Binsearch', (q) => 'https://www.binsearch.info/search?q=' + encodeURIComponent(q)],
-        ['NZBKing', (q) => 'https://nzbking.com/search/?q=' + encodeURIComponent('"' + q + '"')],
     ];
 
     // Older posts put the site name in front of the subject: "abook.link - x7Gq...", "abook.ws ~ HLGLZ-2DD2S (2000)".

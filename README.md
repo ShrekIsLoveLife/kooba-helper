@@ -2,7 +2,7 @@
 
 A userscript for [abook.link](https://abook.link). Once you've thanked a release, it adds a row under the search string:
 
-- **Find:** NZBIndex, Binsearch and NZBKing searches for that string. **NZBLNK** hands the title, search string and password to NZBDonkey or nzb-monkey-go in one click.
+- **Find:** NZBIndex and Binsearch searches for that string. **NZBLNK** hands the title, search string and password to NZBDonkey or nzb-monkey-go in one click.
 - **Copy title** copies the thread title.
 - **NZBDonkey text** shows the title, search string and password together. Right click it and choose Get NZB file.
 
